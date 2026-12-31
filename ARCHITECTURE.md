@@ -402,7 +402,7 @@ The repository has test tooling wired into the playground package, but the curre
 Observed status:
 
 - `packages/playground/test/basic.test.ts` is only a placeholder sanity test.
-- `packages/playground/test/component.test.ts` still references `../src/components/TheCounter.vue`, which does not belong to the current dock project and appears to be leftover starter-template code.
+- `packages/playground/test/component.test.ts` checks that `CodeBox` hides tabs for a single snippet and displays the selected installation command when users switch tabs.
 - Cypress is configured, but the test suite is demo-oriented rather than library-behavior oriented.
 
 Practical conclusion:

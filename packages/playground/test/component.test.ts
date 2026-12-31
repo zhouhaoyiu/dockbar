@@ -1,28 +1,49 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import TheCounter from '../src/components/TheCounter.vue'
+import type { Code } from '../src/types/lang'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import CodeBox from '../src/components/CodeBox.vue'
 
-describe('TheCounter.vue', () => {
-  it('should render', () => {
-    const wrapper = mount(TheCounter, { props: { initial: 10 } })
-    expect(wrapper.text()).toContain('10')
-    expect(wrapper.html()).toMatchSnapshot()
+enableAutoUnmount(afterEach)
+
+function mountCodeBox(codes: Code[]) {
+  return mount(CodeBox, {
+    props: { codes, radius: 12 },
+    global: {
+      stubs: {
+        highlightjs: { props: ['code'], template: '<code>{{ code }}</code>' },
+      },
+    },
+  })
+}
+
+describe('playground code box', () => {
+  it('shows a single snippet without tabs', () => {
+    const wrapper = mountCodeBox([{ lang: 'html', code: '<dock-wrapper></dock-wrapper>' }])
+
+    expect(wrapper.find('.lang-tab').exists()).toBe(false)
+    expect(wrapper.get('main').text()).toBe('<dock-wrapper></dock-wrapper>')
   })
 
-  it('should be interactive', async () => {
-    const wrapper = mount(TheCounter, { props: { initial: 0 } })
-    expect(wrapper.text()).toContain('0')
+  it('keeps the selected tab and installation command in sync', async () => {
+    const wrapper = mountCodeBox([
+      { lang: 'pnpm', title: 'PNPM', code: 'pnpm i dockbar' },
+      { lang: 'npm', title: 'NPM', code: 'npm i dockbar --save' },
+    ])
+    const tabs = wrapper.findAll('.lang-tab')
 
-    expect(wrapper.find('.inc').exists()).toBe(true)
+    function expectSelection(title: string, command: string) {
+      const active = wrapper.findAll('.lang-tab--active')
+      expect(active.map(tab => tab.text())).toEqual([title])
+      expect(wrapper.get('main').text()).toBe(command)
+    }
 
-    expect(wrapper.find('.dec').exists()).toBe(true)
+    expect(tabs.map(tab => tab.text())).toEqual(['PNPM', 'NPM'])
+    expectSelection('PNPM', 'pnpm i dockbar')
 
-    await wrapper.get('.inc').trigger('click')
+    await tabs[1].trigger('click')
+    expectSelection('NPM', 'npm i dockbar --save')
 
-    expect(wrapper.text()).toContain('1')
-
-    await wrapper.get('.dec').trigger('click')
-
-    expect(wrapper.text()).toContain('0')
+    await tabs[0].trigger('click')
+    expectSelection('PNPM', 'pnpm i dockbar')
   })
 })
